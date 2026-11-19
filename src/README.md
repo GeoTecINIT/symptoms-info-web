@@ -17,7 +17,8 @@ The build is plain Node with no dependencies — there is nothing to `npm instal
 src/
   site.config.json   nav, footer, social links, scripts, per-page metadata
   layouts/base.html  the one page shell every page is rendered into
-  partials/          header, nav, footer, scripts, head metadata, favicon links
+  partials/          header, nav, footer, scripts, head metadata, favicon links,
+                     the cookie consent bar
   pages/*.html       EN page bodies (plus 404.html, EN only)
   pages/es/*.html    ES page bodies
   standalone/        copied verbatim to the site root: the infography page and favicon.ico
@@ -262,3 +263,10 @@ bare filenames; the build works out the language-switcher hrefs itself.
   above the `<h3>` with their name (`Foto de …` in Spanish). Read `width` and
   `height` from the file: they stop the page jumping as the photo loads. The
   crop is set in CSS, so any photo shape works.
+- **Google Analytics loads only through `assets/js/consent.js`**, after the
+  visitor accepts the cookie bar (`partials/consent.html`), and only on the
+  live domains, so local previews and preview channels never count as
+  visits. Do not add a gtag snippet anywhere else. `symptoms-infography.html`
+  has its own copy of the bar and loads `consent.js?v=1` by hand: raise that
+  `?v=` whenever the file changes. The cookie policy on the privacy page
+  names the `_ga_<id>` cookie, so a new measurement ID means editing it too.

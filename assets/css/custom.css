@@ -1,6 +1,6 @@
 /* Project overrides for the HTML5 UP "TXT" template, loaded after main.css.
    Keep project styling here; main.css is the template's own file and is
-   hand-edited in places. Twenty-two numbered sections. */
+   hand-edited in places. Twenty-three numbered sections. */
 
 /* ==========================================================================
    0. Palette: colour tokens and contrast fixes
@@ -2462,4 +2462,96 @@ body.wide-measure #main .post-body p {
 @keyframes skeleton-shimmer {
   from { background-position: 100% 0; }
   to { background-position: 0 0; }
+}
+
+/* ==========================================================================
+   22. Cookie consent bar
+
+   consent.js shows it until the visitor chooses; the footer's "Cookie
+   settings" link brings it back. A card floating over the foot of the
+   screen, not a full-width strip, so it reads as a question rather than
+   part of the page. Accept and Reject are the same .button: Spanish
+   guidance asks for refusing to be as easy and as visible as accepting.
+   Stacks under the mobile nav panel (10002) and title bar (10001), over the
+   study CTA (9999).
+   ========================================================================== */
+
+.consent-bar {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10000;
+  max-width: 48rem;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.5rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #d5ddd9;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(31, 82, 94, 0.2);
+  color: var(--ink);
+}
+
+/* a question, not prose: no justification, measure or paragraph gap, and
+   tighter lines than body copy */
+.consent-bar p {
+  flex: 1 1 20rem;
+  margin: 0;
+  max-width: none;
+  text-align: left;
+  hyphens: manual;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* wraps as a unit: "Más / información" split across lines on phones */
+.consent-bar a {
+  color: var(--green-ink);
+  white-space: nowrap;
+}
+
+.consent-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+/* Smaller than the page's call-to-action buttons (59px tall), which made
+   the bar more button than text; 44px is still a comfortable tap target.
+   Id strength: main.css makes every .button full width at 736px and below. */
+#consent .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.5em 1.4em;
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 736px) {
+  .consent-bar {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+
+  /* the two buttons share a row of their own under the text */
+  .consent-actions {
+    flex: 1 1 100%;
+  }
+}
+
+/* the policy the bar links to, clear of the sticky masthead */
+#cookies {
+  scroll-margin-top: 6.5rem;
 }

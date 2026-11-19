@@ -1,0 +1,11 @@
+<!-- Cookie consent. Hidden until consent.js finds no stored choice, so without
+     JavaScript it never shows, and nothing is loaded either. First in <body>
+     so keyboard and screen-reader users reach it before the page. Accept and
+     Reject are deliberately the same button. -->
+<div id="consent" class="consent-bar" role="region" aria-label="{{strings.consentLabel}}" hidden>
+  <p>{{strings.consentText}} <a href="{{privacyHref}}#cookies">{{strings.consentMore}}</a></p>
+  <div class="consent-actions">
+    <button type="button" class="button" data-consent="granted">{{strings.consentAccept}}</button>
+    <button type="button" class="button" data-consent="denied">{{strings.consentReject}}</button>
+  </div>
+</div>

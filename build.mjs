@@ -344,6 +344,8 @@ function buildPage(pageId, localeId) {
     title: escapeHtml(page.title[localeId] ?? page.title.en),
     meta: headMeta(pageId, localeId),
     homeHref: localeBase + 'index.html',
+    // the cookie policy, linked from the consent bar and the footer on every page
+    privacyHref: localeBase + 'privacy-policies.html',
     bodyAttr: page.bodyClass ? ' class="' + page.bodyClass + '"' : '',
     strings: config.strings[localeId],
     stylesheets: config.stylesheets.map((href) => ({ href: prefix + assetUrl(href) })),

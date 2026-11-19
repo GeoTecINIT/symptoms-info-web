@@ -121,6 +121,71 @@
         filter: brightness(0.9);
       }
 
+      /* The cookie consent bar: a copy of section 22 of assets/css/custom.css,
+         which this page does not load. consent.js drives it. */
+      .consent-bar {
+        position: fixed;
+        left: 1rem;
+        right: 1rem;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        z-index: 1000;
+        max-width: 48rem;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.9rem 1.5rem;
+        padding: 1rem 1.25rem;
+        background: #fff;
+        border: 1px solid #d5ddd9;
+        border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(31, 82, 94, 0.2);
+      }
+
+      .consent-bar[hidden] {
+        display: none;
+      }
+
+      .consent-bar p {
+        flex: 1 1 20rem;
+        margin: 0;
+        line-height: 1.55;
+      }
+
+      .consent-bar a {
+        color: #1d7f5a;
+        white-space: nowrap;
+      }
+
+      .consent-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-left: auto;
+      }
+
+      .consent-actions .button {
+        flex: 1 1 0;
+        min-height: 44px;
+        font: inherit;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      @media screen and (max-width: 736px) {
+        .consent-bar {
+          left: 0.75rem;
+          right: 0.75rem;
+          bottom: max(0.75rem, env(safe-area-inset-bottom));
+          gap: 0.75rem;
+          padding: 0.875rem 1rem;
+        }
+
+        .consent-actions {
+          flex: 1 1 100%;
+        }
+      }
+
       main {
         flex: 1 1 auto;
         display: flex;
@@ -299,6 +364,37 @@
     </style>
   </head>
   <body>
+    <!-- Cookie consent: the templated pages' bar (src/partials/consent.html),
+         written out here in both languages like the rest of this page.
+         Hidden until consent.js finds no stored choice. -->
+    <div
+      id="consent"
+      class="consent-bar"
+      role="region"
+      aria-label="Cookie consent · Consentimiento de cookies"
+      hidden
+    >
+      <p>
+        This website uses Google Analytics cookies for statistical purposes
+        only.<br />
+        <span lang="es"
+          >Este sitio web utiliza cookies de Google Analytics con fines
+          exclusivamente estadísticos.</span
+        >
+        <a href="privacy-policies.html#cookies"
+          >More information &middot; <span lang="es">Más información</span></a
+        >
+      </p>
+      <div class="consent-actions">
+        <button type="button" class="button" data-consent="granted">
+          Accept &middot; <span lang="es">Aceptar</span>
+        </button>
+        <button type="button" class="button" data-consent="denied">
+          Reject &middot; <span lang="es">Rechazar</span>
+        </button>
+      </div>
+    </div>
+
     <header>
       <h1>SyMptOMS-JIT &mdash; study infography</h1>
       <a
@@ -460,5 +556,9 @@
         </article>
       </section>
     </main>
+
+    <!-- ?v= as for the icons above: this page is copied verbatim, so raise it
+         by hand whenever assets/js/consent.js changes -->
+    <script src="assets/js/consent.js?v=1"></script>
   </body>
 </html>

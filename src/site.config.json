@@ -73,7 +73,8 @@
     "assets/js/util.js",
     "assets/js/main.js",
     "assets/js/reveal.js",
-    "assets/js/loading.js"
+    "assets/js/loading.js",
+    "assets/js/consent.js"
   ],
 
   "strings": {
@@ -114,6 +115,13 @@
       "pubsAbstract": "Abstract",
       "pubsFilterLabel": "Filter by type",
 
+      "consentLabel": "Cookie consent",
+      "consentText": "This website uses Google Analytics cookies for statistical purposes only.",
+      "consentMore": "More information",
+      "consentAccept": "Accept",
+      "consentReject": "Reject",
+      "consentSettings": "Cookie settings",
+
       "shareImageAlt": "SyMptOMS logo"
     },
     "es": {
@@ -152,6 +160,13 @@
       "pubsTypeMasterThesis": "Tesis de máster",
       "pubsAbstract": "Resumen",
       "pubsFilterLabel": "Filtrar por tipo",
+
+      "consentLabel": "Consentimiento de cookies",
+      "consentText": "Este sitio web utiliza cookies de Google Analytics con fines exclusivamente estadísticos.",
+      "consentMore": "Más información",
+      "consentAccept": "Aceptar",
+      "consentReject": "Rechazar",
+      "consentSettings": "Configurar cookies",
 
       "shareImageAlt": "Logotipo de SyMptOMS"
     }
