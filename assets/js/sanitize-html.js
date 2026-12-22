@@ -79,6 +79,33 @@
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   }
 
+  /**
+   * safeUrl for an image. GEOTEC's older posts name theirs over http://,
+   * which an https page may not load; the same files answer over https.
+   */
+  function safeImageUrl(value) {
+    var url = safeUrl(value);
+    return url && url.replace(/^http:\/\/geotec\.uji\.es\//, 'https://geotec.uji.es/');
+  }
+
+  /**
+   * Turn each embedded YouTube player into a link to the video. Showing the
+   * player would contact Google before the visitor has consented to it.
+   * (`videoseries` is a playlist, not a video id.)
+   */
+  function linkVideos(doc, label) {
+    var frames = doc.querySelectorAll('iframe[src]');
+    for (var i = 0; i < frames.length; i++) {
+      var match = /^https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/(?!videoseries)([\w-]{11})/
+        .exec(safeUrl(frames[i].getAttribute('src')) || '');
+      if (!match) continue;
+      var link = doc.createElement('a');
+      link.setAttribute('href', 'https://www.youtube.com/watch?v=' + match[1]);
+      link.textContent = [label, frames[i].getAttribute('title')].filter(Boolean).join(': ');
+      frames[i].parentNode.replaceChild(link, frames[i]);
+    }
+  }
+
   function clean(node, doc) {
     var children = Array.prototype.slice.call(node.childNodes);
     for (var i = 0; i < children.length; i++) {
@@ -117,7 +144,7 @@
           continue;
         }
         if (name === 'href' || name === 'src') {
-          var url = safeUrl(value);
+          var url = name === 'src' ? safeImageUrl(value) : safeUrl(value);
           if (url === null) child.removeAttribute(attrs[j].name);
           else child.setAttribute(name, url);
         }
@@ -137,14 +164,23 @@
     }
   }
 
-  /** Sanitise `html` and return a DocumentFragment ready to append. */
-  function toFragment(html) {
+  /**
+   * Sanitise `html` and return a DocumentFragment ready to append.
+   * `videoLabel` starts the text of the link that replaces a YouTube player.
+   */
+  function toFragment(html, videoLabel) {
     var doc = parse(html);
+    linkVideos(doc, videoLabel);
     clean(doc.body, doc);
     var frag = document.createDocumentFragment();
     while (doc.body.firstChild) frag.appendChild(doc.body.firstChild);
     return frag;
   }
 
-  global.SymptomsSanitize = { toText: toText, toFragment: toFragment, safeUrl: safeUrl };
+  global.SymptomsSanitize = {
+    toText: toText,
+    toFragment: toFragment,
+    safeUrl: safeUrl,
+    safeImageUrl: safeImageUrl,
+  };
 })(window);

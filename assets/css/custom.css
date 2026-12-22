@@ -1648,7 +1648,7 @@ ul.meta li a:focus-visible {
   max-height: calc(100vh - 8rem);
   overflow-y: auto;
   border-top: 2px solid #e7eae8;
-  padding-top: 1em;
+  padding: 1em 0.75em 0 0; /* the right side keeps titles off the scrollbar */
 }
 
 .post-rail-title {
@@ -1954,6 +1954,14 @@ body.wide-measure #main .post-body p {
   padding-left: 0;
 }
 
+/* as wide as the number it stands for, so the row keeps its width */
+#post-pager .post-pager-gap {
+  width: 44px;
+  line-height: 44px;
+  text-align: center;
+  color: var(--muted);
+}
+
 #post-pager .post-pager-page,
 #post-pager .post-pager-step {
   width: auto;
@@ -2005,9 +2013,23 @@ body.wide-measure #main .post-body p {
   cursor: default;
 }
 
-/* the three parts do not fit on one line in Spanish, so below 481px the
-   numbers take their own row and the two steps spread to the edges beneath */
+/* blog.js marks the page numbers to leave out: seven places normally, five on
+   a phone, where seven (342px) do not fit */
+@media screen and (min-width: 481px) {
+  .post-pager-list .is-trimmed {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 480px) {
+  .post-pager-list .is-trimmed-small {
+    display: none;
+  }
+}
+
+/* the three parts do not fit on one line in Spanish, so below 641px the
+   numbers take their own row and the two steps spread to the edges beneath */
+@media screen and (max-width: 640px) {
   .post-pager {
     justify-content: space-between;
     column-gap: 0.5em;

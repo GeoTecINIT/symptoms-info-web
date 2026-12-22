@@ -1,160 +1,118 @@
-const functions = require("firebase-functions");
-const admin = require("firebase-admin");
-const jsdom = require("jsdom");
-const nodeFetch = require("node-fetch");
-const {JSDOM} = jsdom;
-const bibtexParser = require("bib2json");
+/**
+ * Copies GEOTEC's blog posts and publications from WordPress into the Realtime
+ * Database once a day. The website reads that copy, so it stays up when
+ * WordPress is down.
+ *
+ * Each run replaces the whole list in one write, and only once the answer has
+ * passed its checks. A run that fails throws, which leaves the previous copy
+ * in place and shows up as an error in the logs.
+ */
+import {initializeApp} from "firebase-admin/app";
+import {getDatabase} from "firebase-admin/database";
+import * as functions from "firebase-functions/v1";
+import parseBibtex = require("bib2json");
 
-const defaultApp = admin.initializeApp();
+const POSTS_URL = "https://geotec.uji.es/wp-json/wp/v2/posts" +
+    "?tags=203&per_page=100&_embed=wp:term,wp:featuredmedia";
+const PUBLICATIONS_URL = "https://geotec.uji.es/?feed=tp_pub_bibtex&tag=445";
 
-const rtdb = defaultApp.database();
+// WordPress usually answers in about a second, but has taken over a minute
+const FETCH_LIMIT_MS = 120_000;
+const scheduled = functions.runWith({timeoutSeconds: 300}).pubsub;
 
-// const bucket = storage.getStorage().bucket();
+const rtdb = getDatabase(initializeApp());
 
-const BLOG_POSTS_URL = "http://geotec.uji.es/wp-json/wp/v2/posts?_embed&tags=203";
-const PUBLICATIONS_URL = "http://geotec.uji.es/?feed=tp_pub_bibtex&tag=445";
+interface Rendered {
+    rendered: string;
+}
 
-exports.scheduledSavePublications = functions.pubsub.schedule("every 24 hours").onRun(async () => {
-    const refPubs = rtdb.ref("publications");
-    const response = await nodeFetch(PUBLICATIONS_URL);
-    const data = await response.text();
+interface WordPressPost {
+    id: number;
+    date: string;
+    link: string;
+    title: Rendered;
+    content: Rendered;
+    excerpt: Rendered;
+    // an item WordPress will not show us arrives as an error object instead
+    _embedded?: {
+        "wp:term"?: ({ name: string }[] | object)[];
+        "wp:featuredmedia"?: { source_url?: string; title?: Rendered }[];
+    };
+}
 
-    const entries = bibtexParser(data);
-    // console.log(entries);
-
-    // Save publications to bbdd
-    refPubs.set(entries);
-});
-
-exports.scheduledSaveBlogPosts = functions.pubsub.schedule("every 24 hours").onRun(async () => {
-    const refPosts = rtdb.ref("geotecblog");
-    const response = await nodeFetch(BLOG_POSTS_URL);
-    const data = await response.json();
-
-    // save all posts data to bbdd
-    // refPosts.set(data).catch((error) => {
-    //     functions.logger.error(error);
-    //     console.log(error);
-    // });
-
-
-    const refLastUpdated = rtdb.ref("lastUpdated");
-
-    refLastUpdated.on("value", (snapshot: any) => {
-        console.log("last Updated");
-        let lastUpdated = snapshot.val();
-        console.log(lastUpdated);
-        data.forEach(async (blogpost: any, index: number) => {
-            // If there is a new or modified post
-            if (blogpost.modified > lastUpdated) {
-                // actualizar last modified
-                refLastUpdated.set(blogpost.modified);
-                lastUpdated = blogpost.modified;
-                console.log("last Updated modified");
-                console.log(lastUpdated);
-
-                // Save new blog post to bbdd
-                refPosts.child(index).set(blogpost);
-
-                // get post featured image
-                const postImage = blogpost._embedded["wp:featuredmedia"][0];
-
-                // Upload featured image to firebase storage and save public url to bbdd
-                if (postImage.source_url) {
-                    const img = await nodeFetch(postImage.source_url);
-                    const imgData = await img.arrayBuffer();
-                    const uint8 = new Uint8Array(imgData);
-
-                    admin
-                        .storage()
-                        .bucket()
-                        .file("img/" + postImage.slug + ".jpg")
-                        .save(uint8)
-                        .catch((err: any) => {
-                            console.error("ERROR:", err);
-                        });
-
-                    admin
-                        .storage()
-                        .bucket()
-                        .file("img/" + postImage.slug + ".jpg")
-                        .getSignedUrl({
-                            action: "read",
-                            expires: "12-01-2045",
-                        })
-                        .then((results: any[]) => {
-                            const signedUrl = results[0];
-                            console.log(`The signed URL for is ${signedUrl}`);
-                            refPosts.child(index).update({imgurl: signedUrl});
-                        })
-                        .catch((err: any) => {
-                            console.error("ERROR:", err);
-                        });
-                }
-            }
-        });
-    }, (errorObject: {name: string}) => {
-        console.log("The read failed: " + errorObject.name);
-    });
-});
-
-exports.saveBlogPostsImgs = functions.database.ref("/geotecblog/{blogIndex}/content/rendered").onCreate((snapshot: any, context: any) => {
-    // Grab the current value of what was written to the Realtime Database.
-    const originalContent = snapshot.val();
-    console.log("Content has an http image");
-
-    // content includes insecure http image
-    if (originalContent.includes("<img src=\"http://")) {
-        const dom = new JSDOM(originalContent);
-        const document = dom.window.document;
-
-        document.querySelectorAll("img").forEach(async (element: { src: string }, index: number) => {
-            if (element.src.includes("http:")) {
-                console.log("Index img http:  ");
-                console.log(index);
-                console.log(element.src);
-
-                const img = await nodeFetch(element.src);
-                const imgData = await img.arrayBuffer();
-                const uint8 = new Uint8Array(imgData);
-
-                const nameArray = element.src.split("/");
-                const name = nameArray[nameArray.length - 1];
-                const noExtArray = name.split(".");
-                const noExtName = noExtArray[0];
-
-                console.log("name no ext  ");
-                console.log(noExtName);
-
-                admin
-                    .storage()
-                    .bucket()
-                    .file("postimg/post" + context.params.blogIndex + "-" + noExtName + ".jpg")
-                    .save(uint8)
-                    .catch((err: any) => {
-                        console.error("ERROR:", err);
-                    });
-
-                admin
-                    .storage()
-                    .bucket()
-                    .file("postimg/post" + context.params.blogIndex + "-" + noExtName + ".jpg")
-                    .getSignedUrl({
-                        action: "read",
-                        expires: "12-01-2045",
-                    })
-                    .then((results: any[]) => {
-                        const signedUrl = results[0];
-                        console.log(`The signed URL img post for is ${signedUrl}`);
-                        document.querySelectorAll("img")[index].src = signedUrl;
-
-                        // save new content with secure img url to bbdd
-                        snapshot.ref.set(document.documentElement.outerHTML);
-                    })
-                    .catch((err: any) => {
-                        console.error("ERROR:", err);
-                    });
-            }
-        });
+/** Fetches `url`, refusing anything but a 200 that is not a web page. */
+async function fetchData(url: string) {
+    const response = await fetch(url, {signal: AbortSignal.timeout(FETCH_LIMIT_MS)});
+    const type = response.headers.get("content-type") ?? "";
+    // when UJI switches the site off, it redirects here to a 200 HTML notice
+    if (response.status !== 200 || type.includes("text/html")) {
+        throw new Error(`${url} answered ${response.status} ${type} at ${response.url}`);
     }
+    return response;
+}
+
+/** The fields the blog page reads, in WordPress's own shape. */
+function toStoredPost(post: WordPressPost) {
+    const terms = post._embedded?.["wp:term"] ?? [];
+    const media = post._embedded?.["wp:featuredmedia"]?.[0];
+    return {
+        id: post.id,
+        date: post.date,
+        link: post.link,
+        title: {rendered: post.title.rendered},
+        content: {rendered: post.content.rendered},
+        excerpt: {rendered: post.excerpt.rendered},
+        _embedded: {
+            "wp:term": terms.map((list) => Array.isArray(list) ? list.map(({name}) => ({name})) : []),
+            // no source_url: the post has no image, or it is private or deleted
+            "wp:featuredmedia": media?.source_url ?
+                [{source_url: media.source_url, title: {rendered: media.title?.rendered ?? ""}}] :
+                [],
+        },
+    };
+}
+
+/** Every post, from every page of the REST API, or an error. */
+async function fetchPosts() {
+    const posts = new Map<number, ReturnType<typeof toStoredPost>>();
+    let total = 0;
+    let pages = 1;
+    for (let page = 1; page <= pages; page++) {
+        const response = await fetchData(`${POSTS_URL}&page=${page}`);
+        total = Number(response.headers.get("x-wp-total"));
+        pages = Number(response.headers.get("x-wp-totalpages"));
+        for (const post of await response.json() as WordPressPost[]) {
+            posts.set(post.id, toStoredPost(post));
+        }
+    }
+    if (!posts.size || posts.size !== total) {
+        throw new Error(`received ${posts.size} posts, but WordPress has ${total}`);
+    }
+    return [...posts.values()];
+}
+
+/** Every publication in the BibTeX feed, or an error. */
+async function fetchPublications() {
+    const bibtex = await (await fetchData(PUBLICATIONS_URL)).text();
+    const {entries, errors} = parseBibtex(bibtex);
+    const expected = bibtex.match(/^@\w+\s*\{/gm)?.length ?? 0;
+    // the parser skips entry types it does not know and reports each one;
+    // anything else missing means the feed was cut short
+    if (!entries.length || entries.length + errors.length < expected) {
+        throw new Error(`parsed ${entries.length} publications out of ${expected}`);
+    }
+    if (errors.length) functions.logger.warn("BibTeX parser errors", errors);
+    return entries;
+}
+
+export const scheduledSavePublications = scheduled.schedule("every 24 hours").onRun(async () => {
+    const entries = await fetchPublications();
+    await rtdb.ref("publications").set({entries});
+    functions.logger.info(`saved ${entries.length} publications`);
+});
+
+export const scheduledSaveBlogPosts = scheduled.schedule("every 24 hours").onRun(async () => {
+    const posts = await fetchPosts();
+    await rtdb.ref("geotecblog").set(posts);
+    functions.logger.info(`saved ${posts.length} blog posts`);
 });

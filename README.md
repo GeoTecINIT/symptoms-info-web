@@ -18,4 +18,4 @@ There is nothing to install — the build uses only the Node standard library.
 See [src/README.md](src/README.md) for how to add a page or a nav link.
 
 The content from publications and the posts is retrieved from the WordPress site of Geotec. /functions/src contains the scheduled (every 24 hours) functions that retrieve the WordPress content and save it to Firebase RTBD to make it accessible to the website.
-Firebase hosting needs HTTPS enabled. If in the future Geotec Blog has HTTPS enabled it could be retrieved directly from the blog.
+The website reads that copy rather than WordPress itself, so the blog and the publications stay up when WordPress is down.

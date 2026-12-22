@@ -49,16 +49,14 @@
     var media = embedded['wp:featuredmedia'] || [];
     var first = media[0] || {};
     return {
-      // the re-hosted copy; source_url is http:// and would be blocked
-      url: post.imgurl || null,
+      url: Sanitize.safeImageUrl(first.source_url),
       alt: first.title ? Sanitize.toText(first.title.rendered) : '',
     };
   }
 
   /**
-   * Newest first. scheduledSaveBlogPosts appends new *and modified* posts as
-   * it meets them, so the feed's own order is not chronological. Unparseable
-   * dates sort last rather than poisoning the comparison with NaN.
+   * Newest first, whatever order the posts were stored in. Unparseable dates
+   * sort last rather than poisoning the comparison with NaN.
    */
   function sortByDateDesc(posts) {
     return posts
@@ -75,8 +73,8 @@
   }
 
   /**
-   * One card per post id -- the live feed carries post 6263 twice, with
-   * different bodies. The later copy wins, being the more recent write.
+   * One card per post id: a repeated id would break the post links. The later
+   * copy wins, being the more recent write.
    */
   function dedupe(posts) {
     var lastIndexFor = {};
@@ -159,6 +157,8 @@
     var cardsFor = {};   // post id -> its column in the index grid
     var cards = [];      // every column, in the order the grid shows them
     var pageButtons = [];
+    var pageItems = [];  // one <li> per page number
+    var pageGaps = [];   // the "…" after the first number and before the last
     var currentPage = 0;
 
     function hashFor(id) {
@@ -188,6 +188,7 @@
         if (current) railLinks[key].setAttribute('aria-current', 'true');
         else railLinks[key].removeAttribute('aria-current');
       });
+      if (railLinks[id]) revealInRail(railLinks[id]);
       // the card is marked too: on a phone the rail is hidden, so it is the
       // only thing that says which post the article below belongs to
       Object.keys(cardsFor).forEach(function (key) {
@@ -202,6 +203,18 @@
 
       if (scroll && postEl.scrollIntoView) postEl.scrollIntoView({ block: 'start' });
       return true;
+    }
+
+    /**
+     * Centre a link in the rail's own scroll box if it is out of view there.
+     * Not scrollIntoView, which would scroll the page as well.
+     */
+    function revealInRail(link) {
+      var box = railEl.firstChild;
+      var top = link.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (top < 0 || top + link.offsetHeight > box.clientHeight) {
+        box.scrollTop += top - (box.clientHeight - link.offsetHeight) / 2;
+      }
     }
 
     /**
@@ -246,9 +259,9 @@
       // has-link + card-link: the title's click target covers the whole card
       var section = el('section', 'box feature has-link post-card');
 
-      // No featured image: three of the nine live posts have none, and a row
-      // where one card has a photo and the next has white space reads as
-      // broken. It still opens the article.
+      // No featured image: some posts have none, and a row where one card has
+      // a photo and the next has white space reads as broken. It still opens
+      // the article.
       section.appendChild(el('p', 'post-card-date', formatDate(post.date, lang)));
 
       var h3 = document.createElement('h3');
@@ -311,6 +324,36 @@
         if (current) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
       });
+
+      if (pageItems.length) {
+        trimPager(7, 'is-trimmed');
+        trimPager(5, 'is-trimmed-small');
+      }
+    }
+
+    /**
+     * Mark the page numbers that do not fit in `slots` places. The first, the
+     * last and a run around the current one stay, and a "…" stands for each
+     * stretch left out. The places filled never change, so the row keeps its
+     * width and Newer / Older stay under the pointer. custom.css hides one set
+     * of marks on a phone and the other above it.
+     */
+    function trimPager(slots, mark) {
+      var last = pageCount() - 1;
+      var reach = slots - 3; // how far the run extends from either end
+      var side = (slots - 5) / 2; // and to each side of a page in the middle
+      var fits = last < slots;
+      var atStart = fits || currentPage < reach;
+      var atEnd = fits || currentPage > last - reach;
+      var from = atStart ? 0 : atEnd ? last - reach : currentPage - side;
+      var to = atEnd ? last : atStart ? reach : currentPage + side;
+
+      pageItems.forEach(function (item, page) {
+        var kept = page === 0 || page === last || (page >= from && page <= to);
+        item.classList.toggle(mark, !kept);
+      });
+      pageGaps[0].classList.toggle(mark, atStart);
+      pageGaps[1].classList.toggle(mark, atEnd);
     }
 
     function buildPager(pagerEl) {
@@ -335,8 +378,16 @@
 
       nav.appendChild(step('prev', strings.pagerPrev || ''));
 
+      function gap() {
+        var item = el('li', 'post-pager-gap', '…');
+        item.setAttribute('aria-hidden', 'true');
+        pageGaps.push(item);
+        return item;
+      }
+
       var list = el('ul', 'post-pager-list');
       for (var i = 0; i < total; i++) {
+        if (i === 1 || i === total - 1) list.appendChild(gap());
         (function (page) {
           var item = document.createElement('li');
           var button = el('button', 'post-pager-page', String(page + 1));
@@ -350,6 +401,7 @@
           });
           pageButtons.push(button);
           item.appendChild(button);
+          pageItems.push(item);
           list.appendChild(item);
         })(i);
       }
@@ -413,7 +465,7 @@
       var body = el('section', 'post-body');
       var image = featuredImageNode(post);
       if (image) body.appendChild(image);
-      body.appendChild(Sanitize.toFragment(post.content && post.content.rendered));
+      body.appendChild(Sanitize.toFragment(post.content && post.content.rendered, strings.videoLink));
 
       var minutes = readingMinutes(body);
       var headings = outline(body, post.id);

@@ -74,7 +74,6 @@ functions/node_modules/**
 functions/lib/**
 functions/test/**
 functions/symptoms-web-c18913b93036.json
-functions/.eslintrc.js
 functions/package-lock.json
 .qodo
 
